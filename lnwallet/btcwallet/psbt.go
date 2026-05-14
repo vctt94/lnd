@@ -55,6 +55,13 @@ var (
 			"populated",
 	)
 
+	// ErrUnexpectedNumberOfTaprootLeafScripts is returned if a taproot script
+	// path spend contains more than one TaprootLeafScript. FundPsbt requires a
+	// single revealed script path so it can estimate the correct spend weight.
+	ErrUnexpectedNumberOfTaprootLeafScripts = errors.New(
+		"taproot script path requires exactly one TaprootLeafScript",
+	)
+
 	// ErrUnsupportedScript is returned if a supplied pk script is not
 	// known or supported.
 	ErrUnsupportedScript = errors.New("unsupported or unknown pk script")

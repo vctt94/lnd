@@ -360,18 +360,29 @@ func TestEstimateInputWeight(t *testing.T) {
 		p2trScript, _      = txscript.PayToTaprootScript(
 			&input.TaprootNUMSKey,
 		)
+
 		dummyLeaf = txscript.TapLeaf{
 			LeafVersion: txscript.BaseLeafVersion,
 			Script:      []byte("some bitcoin script"),
 		}
 		dummyLeafHash = dummyLeaf.TapHash()
 
-		// Create a proper tapscript tree for testing script path
+		dummyLeaf2 = txscript.TapLeaf{
+			LeafVersion: txscript.BaseLeafVersion,
+			Script:      []byte("some other bitcoin script"),
+		}
+
+		// Create proper tapscript trees for testing script path
 		// estimation.
 		dummyTapscript = input.TapscriptFullTree(
 			&input.TaprootNUMSKey, dummyLeaf,
 		)
 		dummyCtrlBlock, _ = dummyTapscript.ControlBlock.ToBytes()
+
+		dummyTapscript2 = input.TapscriptFullTree(
+			&input.TaprootNUMSKey, dummyLeaf2,
+		)
+		dummyCtrlBlock2, _ = dummyTapscript2.ControlBlock.ToBytes()
 	)
 
 	testCases := []struct {
@@ -476,6 +487,33 @@ func TestEstimateInputWeight(t *testing.T) {
 		// + leaf witness (TaprootSignatureWitnessSize).
 		expectedWitnessWeight: 1 + 33 + 1 + 1 + len(dummyLeaf.Script) +
 			input.TaprootSignatureWitnessSize,
+	}, {
+		name: "p2tr script spend multiple leaf scripts",
+		in: &psbt.PInput{
+			WitnessUtxo: &wire.TxOut{
+				PkScript: p2trScript,
+			},
+			TaprootBip32Derivation: []*psbt.TaprootBip32Derivation{
+				{
+					LeafHashes: [][]byte{
+						dummyLeafHash[:],
+					},
+				},
+			},
+			TaprootLeafScript: []*psbt.TaprootTapLeafScript{
+				{
+					ControlBlock: dummyCtrlBlock,
+					LeafVersion:  dummyLeaf.LeafVersion,
+					Script:       dummyLeaf.Script,
+				},
+				{
+					ControlBlock: dummyCtrlBlock2,
+					LeafVersion:  dummyLeaf2.LeafVersion,
+					Script:       dummyLeaf2.Script,
+				},
+			},
+		},
+		expectedErr: ErrUnexpectedNumberOfTaprootLeafScripts,
 	}, {
 		name: "p2tr script spend custom hint",
 		in: &psbt.PInput{
