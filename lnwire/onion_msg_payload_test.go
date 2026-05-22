@@ -354,6 +354,27 @@ func TestFinalHopTLVValidate(t *testing.T) {
 	}
 }
 
+// TestOnionMessagePayloadRejectsUnknownEvenFinalHopTLV demonstrates that
+// unknown even final-hop TLVs must not be delivered to callers. BOLT 4 treats
+// even TLV types as must-understand, so an unknown even type should make the
+// onion message invalid rather than appearing in FinalHopTLVs.
+func TestOnionMessagePayloadRejectsUnknownEvenFinalHopTLV(t *testing.T) {
+	t.Parallel()
+
+	value := []byte("unknown-even")
+	record := tlv.MakePrimitiveRecord(tlv.Type(70), &value)
+
+	stream, err := tlv.NewStream(record)
+	require.NoError(t, err)
+
+	var buf bytes.Buffer
+	require.NoError(t, stream.Encode(&buf))
+
+	payload := NewOnionMessagePayload()
+	_, err = payload.Decode(bytes.NewReader(buf.Bytes()))
+	require.Error(t, err)
+}
+
 // TestOnionMessagePayloadEncodeReplyPathNoHops tests that encoding a reply path
 // with zero hops returns an error.
 func TestOnionMessagePayloadEncodeReplyPathNoHops(t *testing.T) {
