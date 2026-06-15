@@ -702,6 +702,17 @@ func TestValidateInvoiceRequestWrite(t *testing.T) {
 			wantErr: ErrMissingPayerID,
 		},
 		{
+			name: "nil payer_id",
+			mutate: func(ir *InvoiceRequest) {
+				ir.InvreqPayerID = tlv.SomeRecordT(
+					tlv.NewPrimitiveRecord[tlv.TlvType88](
+						(*btcec.PublicKey)(nil),
+					),
+				)
+			},
+			wantErr: ErrMissingPayerID,
+		},
+		{
 			name: "missing description",
 			mutate: func(ir *InvoiceRequest) {
 				ir.OfferDescription = tlv.OptionalRecordT[
